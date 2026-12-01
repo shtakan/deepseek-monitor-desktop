@@ -3,6 +3,25 @@
 Все заметные изменения проекта. Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
 версионирование — [Semantic Versioning](https://semver.org/lang/ru/).
 
+## [1.3.2] - 2026-12-01
+
+Обновлён встроенный AI Context Monitor (**2.4.1 → 2.4.2**): завершение
+TypeScript-миграции MAIN (Stages 12–20), вынос Qwen history parser в
+`utils/qwen-history-parser.ts`, in-place TS для `qwen-files`/`gemini-files`.
+Поведение не менялось — это типизация и type-stripped сборка.
+
+### Изменено
+
+- Встроенное расширение синхронизировано до 2.4.2; `polyfill.js` и
+  `pake-bundle.deepseek.js` пересобраны.
+- MSI собран с `--app-version 1.3.2`.
+
+### Проверки
+
+- `node scripts/check-version-sync.mjs` — app 1.3.2 / ext 2.4.2.
+- `node --check ai-context-monitor/pake-bundle.deepseek.js`.
+- `npx eslint . --ext .js`.
+
 ## [1.3.1] - 2026-11-30
 
 Обновлён встроенный AI Context Monitor (**2.4.0 → 2.4.1**): метрика Qwen
