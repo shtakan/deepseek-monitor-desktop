@@ -1,7 +1,7 @@
 # PROJECT_HANDOFF — DeepSeek-Monitor
 
 Базовая версия документа для продолжения работы в будущих сессиях.
-Дата фиксации: 2026-12-01 · Версия: 1.3.2 · **Статус: расширение 2.4.2 встроено, бандл и MSI пересобраны**.
+Дата фиксации: 2026-12-02 · Версия: 1.3.3 · **Статус: расширение 2.4.3 встроено, бандл и MSI пересобраны**.
 
 ## 1. Что это
 
@@ -30,7 +30,7 @@ Electron. В актуальной сборке не используется, о
 ai-desktop-app/
 ├─ build-pake-bundle.js              # сборщик бандла + инлайн страницы настроек
 ├─ ai-context-monitor/               # КОПИЯ dist оригинального расширения (см. §4)
-│  ├─ manifest.json                  # версия 2.4.2 — источник истины по версии
+│  ├─ manifest.json                  # версия 2.4.3 — источник истины по версии
 │  ├─ core/deepseek-*.js             # MAIN-world модули (перехват сети, модель)
 │  ├─ polyfill.js                    # шим chrome.* для WebView2 (см. §5)
 │  ├─ pake-bundle.deepseek.js        # СГЕНЕРИРОВАННЫЙ бандл — не править руками
@@ -94,8 +94,8 @@ pake https://chat.deepseek.com --name "DeepSeek-Monitor" `
 
 ## 5. Статус
 
-**Готово (1.3.2).** Поставка встроенного расширения — **2.4.2**; функциональная дельта
-относительно 1.0.0 — `CHANGELOG.md`, разделы 1.1.0–1.3.2. Логика приложения не менялась
+**Готово (1.3.3).** Поставка встроенного расширения — **2.4.3**; функциональная дельта
+относительно 1.0.0 — `CHANGELOG.md`, разделы 1.1.0–1.3.3. Логика приложения не менялась
 (правки — метаданные, встроенное расширение и документация), поэтому проверки UI,
 выполненные для 1.1.0, остаются в силе:
 
@@ -117,6 +117,19 @@ pake https://chat.deepseek.com --name "DeepSeek-Monitor" `
 - `node --check ai-context-monitor/pake-bundle.deepseek.js` — без ошибок;
 - `npx eslint . --ext .js` — 0 ошибок, 3 предупреждения (неиспользуемые `eslint-disable`
   в `core/aistudio-intercept.js`, `core/deepseek-sse.js`, `pake-bundle.deepseek.js`).
+
+### Релиз v1.3.3
+
+Релиз **v1.3.3** (2026-12-02) обновляет поставку встроенного расширения до
+**AI Context Monitor 2.4.3** (TypeScript Stages 21–24 + Claude paste-queue
+фикс; поведение не менялось). Детали — `CHANGELOG.md`, раздел 1.3.3.
+
+Для 1.3.3 проверено:
+
+- `node scripts/check-version-sync.mjs` — exit 0, 10 проверок (app 1.3.3, extension 2.4.3);
+- `node --check ai-context-monitor/pake-bundle.deepseek.js` — без ошибок;
+- `npx eslint . --ext .js` — 0 ошибок, 3 предупреждения (unused `eslint-disable`
+  в upstream-файлах расширения).
 
 ### Релиз v1.3.2
 
