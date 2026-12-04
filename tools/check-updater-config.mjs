@@ -16,6 +16,7 @@ const EXPECTED = {
   publisher: 'deepseek',
   upgradeCode: 'BE916D6F-40E7-5500-A0DD-3BA602C6984C',
 };
+const EXPECTED_ENDPOINT = 'https://github.com/shtakan/deepseek-monitor-desktop/releases/latest/download/latest.json';
 const PLACEHOLDER = 'REPLACE_WITH_PRODUCTION_MINISIGN_PUBLIC_KEY';
 
 export function validateConfig(config, { allowPlaceholder = false } = {}) {
@@ -36,8 +37,10 @@ export function validateConfig(config, { allowPlaceholder = false } = {}) {
   const updater = config.plugins?.updater;
   if (!updater) return [...errors, 'plugins.updater is missing'];
   if (updater.windows?.installMode !== 'passive') fail('updater windows.installMode must be "passive"');
-  if (!Array.isArray(updater.endpoints) || updater.endpoints.length === 0) {
-    fail('updater endpoints are missing');
+  if (!Array.isArray(updater.endpoints) || updater.endpoints.length !== 1) {
+    fail('updater must have exactly one stable endpoint');
+  } else if (updater.endpoints[0] !== EXPECTED_ENDPOINT) {
+    fail(`stable endpoint must stay ${EXPECTED_ENDPOINT}`);
   } else {
     for (const endpoint of updater.endpoints) {
       let parsed;
