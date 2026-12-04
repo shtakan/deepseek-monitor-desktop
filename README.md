@@ -9,16 +9,38 @@ the limit, and settings open right on the page — the equivalent of clicking th
 icon in Chrome.
 
 - **Extension repository:** [shtakan/ai-context-monitor](https://github.com/shtakan/ai-context-monitor)
-- **Stack:** Pake 3.x (Rust, Tauri, WebView2); Node.js is used only to build the injected bundle
+- **Stack:** Tauri 2.12.7 custom shell (Rust + WebView2); Pake 3.x was the previous shell and remains the behavior reference. Node.js builds the injected bundle and the updater UI.
 - **Platform:** Windows (MSI installer, WebView2 Runtime)
 - **Current version:** 1.3.5 - see [CHANGELOG.md](CHANGELOG.md)
 - **Bundled extension:** 2.4.5 - AI Context Monitor, see [manifest.json](ai-context-monitor/manifest.json)
 
 ## Installation
 
-1. Download the latest DeepSeek-Monitor.msi from the [Releases page](https://github.com/shtakan/deepseek-monitor-desktop/releases).
-2. Open the installed **DeepSeek-Monitor**.
-3. Sign in to DeepSeek and open any chat.
+1. Download the latest `DeepSeek-Monitor_*.msi` and `SHA256SUMS.txt` from the [Releases page](https://github.com/shtakan/deepseek-monitor-desktop/releases).
+2. Verify the MSI (optional but recommended):
+   `Get-FileHash .\DeepSeek-Monitor_*.msi -Algorithm SHA256` — the hash must match `SHA256SUMS.txt`.
+3. Open the installed **DeepSeek-Monitor**.
+4. Sign in to DeepSeek and open any chat.
+
+> **Free-mode note.** The installer is not Authenticode-signed. Windows will show
+> **"Unknown publisher"** / SmartScreen: choose **More info → Run anyway**. This is
+> a known limitation of the free build, not a sign that the update is invalid.
+> Updates are still minisign-signed and the signature is verified before install.
+
+## Updates
+
+- The app checks GitHub Releases over HTTPS 20 seconds after start (non-blocking)
+  and offers an update window with release notes, **Download and install** and
+  **Later**. Nothing is installed without explicit consent.
+- Manual check: **⚙ Extension settings → ⟳ Application updates**, the
+  `Ctrl+Alt+U` hotkey, or the check button in the update window.
+- The MSI is installed in passive mode. Windows asks for UAC confirmation; if you
+  cancel, the old version stays and you can relaunch it.
+- If the network, signature, UAC or installer fails, use the
+  **Download manually from GitHub Releases** link and verify SHA-256. The update
+  window also shows the expected SHA-256.
+- Release notes and channels: `docs/UPDATER.md`. Beta channel is opt-in via
+  `%APPDATA%\DeepSeek-Monitor\updater\channel` (`beta`), stable is the default.
 
 ## Extension settings
 
@@ -40,6 +62,7 @@ the badge, and checking it again brings the badge back.
 
 - **Ctrl+Alt+,** — open/close settings. Works even when the indicator is hidden.
 - **Ctrl+Alt+H** — show/hide the indicator on the page.
+- **Ctrl+Alt+U** — open the application update window (manual check).
 
 A hint about these shortcuts is shown on the settings page itself, right below the
 "Show indicator on the page" checkbox.
@@ -135,15 +158,28 @@ Quick post-launch check (CDP/DevTools): `chrome.runtime.getManifest().version` m
 
 ## Rebuild
 
-From the project folder:
+From the project folder (requires Node.js 20+, Rust stable, WebView2):
 
 ```powershell
 node .\build-pake-bundle.js
-
-pake https://chat.deepseek.com --name "DeepSeek-Monitor" --identifier com.deepseek.monitor --icon .\icons\app.png --inject .\ai-context-monitor\pake-bundle.deepseek.js
+node .\scripts\check-version-sync.mjs
+npm run tauri:build
 ```
 
-Ready installer: `DeepSeek-Monitor.msi` in the project root.
+Ready installer: `src-tauri\target\release\bundle\msi\DeepSeek-Monitor_<version>_x64_en-US.msi`.
+
+For a local production-like build with updater artifacts, set the minisign key
+(never commit it):
+
+```powershell
+$env:TAURI_SIGNING_PRIVATE_KEY = 'C:\path\to\deepseek-monitor.key'
+$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = '<password>'
+npm run tauri:build
+```
+
+The release workflow also generates `latest.json`, `SHA256SUMS.txt` and the
+`.sig` asset. The Pake CLI is no longer required to build the app; the old
+command is kept only in `PROJECT_HANDOFF.md` as historical reference.
 
 ## Building an MSI with a custom icon
 
@@ -239,4 +275,8 @@ $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9222 --remot
 - `ai-context-monitor/polyfill.js` — the `chrome.*` shim for WebView2 (storage, tabs, session).
 - `ai-context-monitor/options/options.html`, `options.css` — the settings page.
 - `ai-context-monitor/options.js` — settings logic (minified).
-- `icons\` — put the app icon for `--icon` here (e.g. `icons\app.png`).
+- `src-tauri/` — the Rust/Tauri shell: main window, WebView2 downloads, popups, single instance, updater.
+- `updater-ui/` — the local, capability-scoped update window.
+- `docs/UPDATER.md` — update contract, keys, canary, rollback, kill-switch.
+- `docs/decisions/free-mode-updater.md` — architecture decision and Pake parity checklist.
+- `icons\` — source app icon (`icons\app.png`).

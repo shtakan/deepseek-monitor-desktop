@@ -1,7 +1,7 @@
 # PROJECT_HANDOFF — DeepSeek-Monitor
 
 Базовая версия документа для продолжения работы в будущих сессиях.
-Дата фиксации: 2026-12-02 · Версия: 1.3.3 · **Статус: расширение 2.4.3 встроено, бандл и MSI пересобраны**.
+Дата фиксации: 2026-12-04 · Версия: 1.3.5 · **Статус: Tauri 2 shell + free-mode updater; расширение 2.4.5 встроено**.
 
 ## 1. Что это
 
@@ -15,29 +15,39 @@
 
 | Слой | Технология |
 |---|---|
-| Оболочка приложения | Pake 3.x — **Rust + Tauri**, WebView2 (Windows) |
+| Оболочка приложения | Tauri 2.12.7 — **Rust + WebView2** (Windows), собственный минимальный shell |
 | Рантайм страницы | WebView2 / Chromium, `chat.deepseek.com` |
 | Расширение внутри страницы | JS (Chrome MV3 `dist`), один инжектируемый бандл |
 | Сборка бандла | Node.js, `build-pake-bundle.js` (без внешних зависимостей) |
-| Установщик | MSI (генерирует Pake), иконка `icons/app.png` |
+| Установщик | MSI (Tauri bundler), иконка `icons/app.png` |
+| Обновления | `tauri-plugin-updater`, minisign, HTTPS GitHub Releases, passive MSI |
 
-`package.json` (Electron 45, `main.js`) — ранний прототип загрузки расширения через
-Electron. В актуальной сборке не используется, оставлен как исторический артефакт.
+Pake 3.x был прежней оболочкой и остаётся референсом поведения (downloads, popups,
+профиль WebView2, browser args). `package.json` (Electron 45, `main.js`) — ранний
+прототип, в актуальной сборке не используется.
 
 ## 3. Архитектура репозитория
 
 ```
 ai-desktop-app/
-├─ build-pake-bundle.js              # сборщик бандла + инлайн страницы настроек
+├─ build-pake-bundle.js              # сборщик инжектируемого бандла + инлайн настроек
 ├─ ai-context-monitor/               # КОПИЯ dist оригинального расширения (см. §4)
-│  ├─ manifest.json                  # версия 2.4.3 — источник истины по версии
+│  ├─ manifest.json                  # версия 2.4.5 — источник истины по версии
 │  ├─ core/deepseek-*.js             # MAIN-world модули (перехват сети, модель)
 │  ├─ polyfill.js                    # шим chrome.* для WebView2 (см. §5)
 │  ├─ pake-bundle.deepseek.js        # СГЕНЕРИРОВАННЫЙ бандл — не править руками
-│  ├─ pake-bundle.js                 # устаревший all-provider бандл
 │  └─ options/, content.js, options.js, …
-├─ icons/app.png                     # иконка приложения для --icon
-├─ DeepSeek-Monitor.msi              # готовый установщик (в .gitignore)
+├─ src-tauri/                        # Rust/Tauri 2 shell
+│  ├─ src/lib.rs                     # главное окно, popups, reserved updater route
+│  ├─ src/download.rs                # WebView2 downloads → Downloads
+│  ├─ src/updater.rs                 # check/download/install, rollout, snooze, logs
+│  ├─ tauri.conf.json                # identifier, MSI, upgradeCode, updater endpoint
+│  └─ capabilities/updater.json      # capability только для локального updater-окна
+├─ updater-ui/                       # локальное окно обновлений (HTML/CSS/JS)
+├─ tools/                            # latest.json, release gate, tests
+├─ docs/UPDATER.md                   # контракт обновлений, ключи, canary, rollback
+├─ docs/decisions/free-mode-updater.md
+├─ icons/app.png                     # исходная иконка приложения
 ├─ README.md, CHANGELOG.md, LICENSE, PROJECT_HANDOFF.md
 └─ PROMPT.md, REPORT-ai-context-monitor.md   # история разработки и отчёт по правкам
 ```
@@ -78,14 +88,23 @@ ai-desktop-app/
 node .\build-pake-bundle.js
 node --check .\ai-context-monitor\pake-bundle.deepseek.js
 
-# 2. приложение + MSI
+# 2. версии и приложение + MSI
+node .\scripts\check-version-sync.mjs
+npm run tauri:build
+```
+
+Результат — `src-tauri\target\release\bundle\msi\DeepSeek-Monitor_<version>_x64_en-US.msi`.
+Для updater-артефактов задать `TAURI_SIGNING_PRIVATE_KEY` и
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (секреты, не коммитить). Перед проверкой новой
+сборки **закрыть старую версию приложения**: работающий процесс держит прежний бандл.
+
+Историческая Pake-команда (не используется новым shell):
+
+```powershell
 pake https://chat.deepseek.com --name "DeepSeek-Monitor" `
   --identifier com.deepseek.monitor --icon .\icons\app.png `
   --inject .\ai-context-monitor\pake-bundle.deepseek.js
 ```
-
-Результат — `DeepSeek-Monitor.msi` в корне. Перед проверкой новой сборки **удалить старую
-версию приложения**: работающий процесс держит прежний бандл.
 
 Обновление расширения из источника: собрать `dist` в `ai-context-monitor-clean`,
 скопировать всё содержимое `dist` в `ai-context-monitor/` с заменой, синхронизировать
@@ -94,7 +113,18 @@ pake https://chat.deepseek.com --name "DeepSeek-Monitor" `
 
 ## 5. Статус
 
-**Готово (1.3.3).** Поставка встроенного расширения — **2.4.3**; функциональная дельта
+**Updater pilot — 2026-12-04.** Shell переведён на Tauri 2.12.7; free-mode
+auto-update проверен локально: check → download → minisign verify → SHA-256 →
+ready; битая подпись и SHA-256 отклоняются; downgrade → `uptodate`; kill-switch
+(`disabled`, `rollout=0`) и rollout-gate работают; offline даёт ошибку без
+падения; удалённая страница получает `Command ... not allowed by ACL` для
+updater-команд. QA MSI: `ALLUSERS=1`, passive, production UpgradeCode
+`{BE916D6F-40E7-5500-A0DD-3BA602C6984C}` сохранён. Полная установка/UAC-отмена
+и Windows 10/11 — ручная матрица: `docs/UPDATER.md` и QA-раздел ниже.
+Без production minisign pubkey и GitHub secrets релиз блокируется; локальный QA
+идёт с тестовым ключом (overlay, не коммитится).
+
+**Готово (1.3.5).** Поставка встроенного расширения — **2.4.5**; функциональная дельта
 относительно 1.0.0 — `CHANGELOG.md`, разделы 1.1.0–1.3.3. Логика приложения не менялась
 (правки — метаданные, встроенное расширение и документация), поэтому проверки UI,
 выполненные для 1.1.0, остаются в силе:
@@ -185,7 +215,12 @@ ESLint (детали — `CHANGELOG.md`, раздел 1.1.8). MSI **собран
 
 1. Не править `ai-context-monitor/` вручную, кроме `polyfill.js` и сгенерированного бандла.
 2. Не трогать `pake-bundle.deepseek.js` напрямую — генерировать `build-pake-bundle.js`.
-3. Держать версии `manifest.json`, `polyfill.js` и `package.json` источника согласованными.
+3. Держать версии `manifest.json`, `polyfill.js`, `package.json`, `src-tauri/tauri.conf.json`
+   и `src-tauri/Cargo.toml` согласованными; проверять `npm run check:version`.
 4. После изменения бандла — `node --check`, пересборка MSI и переустановка приложения.
-5. Файлы: UTF-8, LF. В git не попадают `node_modules/`, `*.msi`, `*.exe`, `dist/`, `.env`,
-   `~AI~/`, `*.log`.
+5. Updater: production pubkey — только в `src-tauri/tauri.conf.json`; приватный ключ и
+   пароль — только в GitHub Secrets / офлайн. Не коммитить `*.key`, `*.sig`, `latest.json`.
+6. Контракт обновлений и rollout/kill-switch — `docs/UPDATER.md`; архитектурное решение —
+   `docs/decisions/free-mode-updater.md`. Менять UpgradeCode нельзя.
+7. Файлы: UTF-8, LF. В git не попадают `node_modules/`, `*.msi`, `*.exe`, `dist/`, `.env`,
+   `~AI~/`, `*.log`, `src-tauri/target/`, `src-tauri/gen/`.

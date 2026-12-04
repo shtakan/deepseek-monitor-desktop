@@ -1,16 +1,25 @@
 {
   "name": "ai-desktop-app",
   "version": "1.3.5",
-  "description": "",
+  "description": "DeepSeek-Monitor desktop app (Tauri 2) with AI Context Monitor built in",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "lint": "eslint . --ext .js"
+    "test": "node --test tools/tests/*.test.mjs",
+    "lint": "eslint . --ext .js",
+    "build:bundle": "node build-pake-bundle.js",
+    "check:bundle": "node --check ai-context-monitor/pake-bundle.deepseek.js",
+    "check:version": "node scripts/check-version-sync.mjs",
+    "check:updater": "node tools/check-updater-config.mjs --allow-placeholder",
+    "check:updater:release": "node tools/check-updater-config.mjs",
+    "release:manifest": "node tools/make-update-manifest.mjs",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build --bundles msi"
   },
   "keywords": [],
   "type": "commonjs",
   "devDependencies": {
+    "@tauri-apps/cli": "2.12.6",
     "electron": "^45.0.0",
     "eslint": "^10.13.0"
   }

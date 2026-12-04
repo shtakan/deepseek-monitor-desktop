@@ -1,0 +1,53 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "DeepSeek-Monitor",
+  "version": "1.3.5",
+  "identifier": "com.deepseek.monitor",
+  "mainBinaryName": "pake-deepseekmonitor",
+  "build": {
+    "frontendDist": "../updater-ui"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "msi"
+    ],
+    "createUpdaterArtifacts": true,
+    "publisher": "deepseek",
+    "homepage": "https://github.com/shtakan/deepseek-monitor-desktop",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "wix": {
+        "language": [
+          "en-US"
+        ],
+        "upgradeCode": "BE916D6F-40E7-5500-A0DD-3BA602C6984C"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "REPLACE_WITH_PRODUCTION_MINISIGN_PUBLIC_KEY",
+      "endpoints": [
+        "https://github.com/shtakan/deepseek-monitor-desktop/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      },
+      "requireSignedVersion": true,
+      "allowDowngrades": false
+    }
+  }
+}

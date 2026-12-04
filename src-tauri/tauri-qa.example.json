@@ -1,0 +1,21 @@
+{
+  "productName": "DeepSeek-Monitor QA",
+  "identifier": "com.deepseek.monitor.qa",
+  "version": "1.3.6",
+  "mainBinaryName": "pake-deepseekmonitor-qa",
+  "bundle": {
+    "windows": {
+      "wix": {
+        "upgradeCode": "9F0C3A8E-6B2D-4E71-9A55-3C1D7B8E2F40"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "REPLACE_WITH_TEST_MINISIGN_PUBLIC_KEY",
+      "endpoints": ["http://127.0.0.1:8787/latest.json"],
+      "dangerousInsecureTransportProtocol": true,
+      "windows": { "installMode": "passive" }
+    }
+  }
+}

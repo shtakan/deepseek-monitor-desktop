@@ -2,22 +2,47 @@
 
 # DeepSeek-Monitor
 
-**DeepSeek-Monitor** — десктопное приложение на [Pake](https://github.com/tw93/Pake)
-(Rust + Tauri + WebView2) для веб-версии `chat.deepseek.com` со встроенным расширением
+**DeepSeek-Monitor** — десктопное приложение на Tauri 2.12.7 (Rust + WebView2)
+для веб-версии `chat.deepseek.com` со встроенным расширением
 **AI Context Monitor**: бейдж показывает загрузку контекста, модель и лимит, а настройки
 открываются прямо на странице — аналог клика по иконке расширения в Chrome.
+Pake 3.x был прежней оболочкой и остаётся референсом поведения.
 
 - **Репозиторий расширения:** [shtakan/ai-context-monitor](https://github.com/shtakan/ai-context-monitor)
-- **Стек:** Pake 3.x (Rust, Tauri, WebView2), Node.js — только для сборки инжектируемого бандла
+- **Стек:** Tauri 2.12.7 (Rust, WebView2); Node.js собирает инжектируемый бандл и updater-UI
 - **Платформа:** Windows (MSI-установщик, WebView2 Runtime)
 - **Текущая версия:** 1.3.5 - см. [CHANGELOG.md](CHANGELOG.md)
 - **Bundled extension:** 2.4.5 — AI Context Monitor, см. [manifest.json](ai-context-monitor/manifest.json)
 
 ## Установка
 
-1. Скачайте последнюю версию DeepSeek-Monitor.msi со [страницы релизов](https://github.com/shtakan/deepseek-monitor-desktop/releases).
-2. Откройте установленный **DeepSeek-Monitor**.
-3. Войдите в DeepSeek и откройте любой чат.
+1. Скачайте последнюю версию `DeepSeek-Monitor_*.msi` и `SHA256SUMS.txt` со
+   [страницы релизов](https://github.com/shtakan/deepseek-monitor-desktop/releases).
+2. Проверьте MSI (желательно):
+   `Get-FileHash .\DeepSeek-Monitor_*.msi -Algorithm SHA256` — хеш должен совпасть
+   с `SHA256SUMS.txt`.
+3. Откройте установленный **DeepSeek-Monitor**.
+4. Войдите в DeepSeek и откройте любой чат.
+
+> **Free-mode.** Установщик не подписан Authenticode. Windows покажет
+> **«Неизвестный издатель»** / SmartScreen: выберите **Подробнее → Выполнить
+> в любом случае**. Это известное ограничение бесплатной сборки, а не признак
+> подмены. Обновления всё равно подписаны minisign, и подпись проверяется до
+> установки.
+
+## Обновления
+
+- Через 20 секунд после старта приложение неблокирующе проверяет GitHub Releases
+  по HTTPS и показывает окно с release notes, кнопками **«Скачать и установить»**
+  и **«Позже»**. Без явного согласия ничего не устанавливается.
+- Ручная проверка: **⚙ Настройки расширения → ⟳ Обновления приложения**,
+  горячая клавиша `Ctrl+Alt+U` или кнопка в окне обновления.
+- MSI ставится в passive-режиме. Windows запросит UAC; при отмене остаётся
+  старая версия, приложение можно запустить снова.
+- Если сеть, подпись, UAC или установщик дали ошибку — используйте ссылку
+  **«Скачать вручную с GitHub Releases»** и проверьте SHA-256. Ожидаемый
+  SHA-256 показан в окне обновления.
+- Контракт обновлений, каналы и откат: `docs/UPDATER.md`.
 
 ## Настройки расширения
 
@@ -39,6 +64,7 @@
 
 - **Ctrl+Alt+,** — открыть/закрыть настройки. Работает, даже если индикатор скрыт.
 - **Ctrl+Alt+H** — показать/скрыть индикатор на странице.
+- **Ctrl+Alt+U** — открыть окно обновлений приложения (ручная проверка).
 
 Подсказка про эти сочетания добавлена прямо на страницу настроек, под чекбоксом
 «Показывать индикатор на странице».
@@ -132,17 +158,30 @@ API-ключ (BYOK) хранится в `sessionStorage` и очищается �
 
 ## Пересборка
 
-Из папки проекта:
+Из папки проекта (нужны Node.js 20+, Rust stable, WebView2):
 
 ```powershell
 node .\build-pake-bundle.js
-
-pake https://chat.deepseek.com --name "DeepSeek-Monitor" --identifier com.deepseek.monitor --icon .\icons\app.png --inject .\ai-context-monitor\pake-bundle.deepseek.js
+node .\scripts\check-version-sync.mjs
+npm run tauri:build
 ```
 
-Готовый установщик: `DeepSeek-Monitor.msi` в корне проекта.
+Готовый установщик: `src-tauri\target\release\bundle\msi\DeepSeek-Monitor_<версия>_x64_en-US.msi`.
 
-## Сборка MSI со своей иконкой
+Для локальной production-подобной сборки с updater-артефактами задайте
+minisign-ключ (не коммитить):
+
+```powershell
+$env:TAURI_SIGNING_PRIVATE_KEY = 'C:\path\to\deepseek-monitor.key'
+$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = '<пароль>'
+npm run tauri:build
+```
+
+Release-workflow дополнительно собирает `latest.json`, `SHA256SUMS.txt` и `.sig`.
+Pake CLI для сборки приложения больше не нужен; старые команды оставлены в
+`PROJECT_HANDOFF.md` как историческая справка.
+
+## Сборка MSI со своей иконкой (архив Pake-эпохи)
 
 Иконка задаётся флагом `--icon`. На Windows Pake сам конвертирует PNG/JPG/WebP/SVG
 в многоразмерный `.ico` (кадры 16–256 px), поэтому вручную конвертировать не нужно.

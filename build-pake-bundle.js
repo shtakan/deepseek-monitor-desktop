@@ -231,6 +231,7 @@ optionsHtml = optionsHtml.replace(
 bundle += section('pake-settings', `
 (function () {
   var OPTIONS_HTML = ${JSON.stringify(optionsHtml)};
+  var UPDATER_ROUTE = 'https://updates.ai-context-monitor.invalid/open';
   var overlay = null;
 
   function closeOptions() {
@@ -284,6 +285,17 @@ bundle += section('pake-settings', `
       (ev.code === 'KeyH' || ev.key === 'h' || ev.key === 'H' || ev.key === 'р' || ev.key === 'Р'));
   }
 
+  function isUpdateShortcut(ev) {
+    return !!(ev && ev.ctrlKey && ev.altKey && !ev.shiftKey &&
+      (ev.code === 'KeyU' || ev.key === 'u' || ev.key === 'U' || ev.key === 'у' || ev.key === 'У'));
+  }
+
+  function openAppUpdates() {
+    try { window.top.location.href = UPDATER_ROUTE; } catch (e) {
+      try { window.location.href = UPDATER_ROUTE; } catch (e2) {}
+    }
+  }
+
   function toggleWidget() {
     try {
       chrome.storage.sync.get(['showWidget'], function (res) {
@@ -307,7 +319,7 @@ bundle += section('pake-settings', `
         hint.id = 'ai-cm-pake-hint';
         hint.className = 'hint';
         hint.style.marginTop = '6px';
-        hint.textContent = 'Если индикатор скрыт: Ctrl+Alt+H — показать, Ctrl+Alt+, — настройки.';
+        hint.textContent = 'Если индикатор скрыт: Ctrl+Alt+H — показать, Ctrl+Alt+, — настройки, Ctrl+Alt+U — обновления.';
         row.insertAdjacentElement('afterend', hint);
       }
 
@@ -324,6 +336,9 @@ bundle += section('pake-settings', `
           } else if (isWidgetShortcut(ev)) {
             ev.preventDefault();
             toggleWidget();
+          } else if (isUpdateShortcut(ev)) {
+            ev.preventDefault();
+            openAppUpdates();
           }
         }, true);
       }
@@ -337,23 +352,41 @@ bundle += section('pake-settings', `
     } else if (isWidgetShortcut(ev)) {
       ev.preventDefault();
       toggleWidget();
+    } else if (isUpdateShortcut(ev)) {
+      ev.preventDefault();
+      openAppUpdates();
     }
   }, true);
 
   function addSettingsButton() {
     var panel = document.getElementById('ai-widget-panel');
-    if (!panel || panel.querySelector('.ai-cm-settings-btn')) return;
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'ai-cm-btn ai-cm-settings-btn';
-    btn.textContent = '⚙ Настройки расширения';
-    btn.style.cssText = 'margin-top:8px;width:100%;';
-    btn.addEventListener('click', function (ev) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      openOptions();
-    });
-    panel.appendChild(btn);
+    if (!panel) return;
+    if (!panel.querySelector('.ai-cm-settings-btn')) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ai-cm-btn ai-cm-settings-btn';
+      btn.textContent = '⚙ Настройки расширения';
+      btn.style.cssText = 'margin-top:8px;width:100%;';
+      btn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openOptions();
+      });
+      panel.appendChild(btn);
+    }
+    if (!panel.querySelector('.ai-cm-updates-btn')) {
+      var updates = document.createElement('button');
+      updates.type = 'button';
+      updates.className = 'ai-cm-btn ai-cm-updates-btn';
+      updates.textContent = '⟳ Обновления приложения';
+      updates.style.cssText = 'margin-top:6px;width:100%;';
+      updates.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openAppUpdates();
+      });
+      panel.appendChild(updates);
+    }
   }
 
   function start() { setInterval(addSettingsButton, 1000); }
@@ -371,6 +404,7 @@ for (const name of ['Conv', 'Diag', 'Emit', 'Ingest', 'Net', 'Netsync', 'Parse',
 }
 positions.Intercept = bundle.indexOf('window.__aiCmDeepseekInterceptInstalled = true');
 positions.Ui = bundle.indexOf('/* ===== UI bootstrap');
+positions.UpdaterRoute = bundle.indexOf('updates.ai-context-monitor.invalid/open');
 
 const required = ['Conv', 'Diag', 'Emit', 'Ingest', 'Net', 'Netsync', 'Parse', 'Refetch', 'Sse'];
 const errors = [];
@@ -380,6 +414,7 @@ for (const name of required) {
 }
 if (positions.Intercept === -1) errors.push('intercept не установлен');
 if (positions.Ui === -1 || positions.Ui < positions.Intercept) errors.push('UI должен идти после intercept');
+if (positions.UpdaterRoute === -1) errors.push('не найдена кнопка/маршрут обновлений приложения');
 
 const bytes = Buffer.byteLength(bundle, 'utf8');
 console.log('Собрано: ' + outFile);
