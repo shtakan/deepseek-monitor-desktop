@@ -14,6 +14,9 @@
 - `beta` — prerelease-тег `vX.Y.Z-beta.N`; манифест также кладётся в
   rolling-release `updater-beta`, endpoint
   `https://github.com/shtakan/deepseek-monitor-desktop/releases/download/updater-beta/latest.json`.
+  Примечание: `scripts/check-version-sync.mjs` сейчас принимает только
+  `X.Y.Z`; для prerelease-версий потребуется отдельное изменение
+  version-sync. Beta-канал в релизном цикле 1.3.6 не упражнялся.
 - Канал хранится в `%APPDATA%\DeepSeek-Monitor\updater\channel` (`stable` по
   умолчанию, `beta` — опционально). Переменная `AI_CM_UPDATER_CHANNEL` удобна
   для QA.
@@ -58,8 +61,10 @@ Tauri static-format. Пример:
 - No-downgrade: `requireSignedVersion=true` привязывает подпись к версии;
   Tauri updater ставит только версию строго выше текущей; MSI MajorUpgrade
   также блокирует downgrade.
-- `installMode=passive`: UAC и прогресс установщика видны; отмена UAC
-  возвращает ошибку, приложение остаётся работоспособным.
+- `installMode=passive`: UAC и прогресс установщика видны. Updater запускает
+  `msiexec` и завершает процесс до появления UAC; при отмене UAC остаётся
+  текущая версия, автозапуск не происходит — приложение нужно запустить
+  вручную.
 - Профиль WebView2 (`%APPDATA%\DeepSeek-Monitor`) лежит вне каталога
   установки и переживает обновление.
 - Authenticode не используется. Windows покажет «Неизвестный издатель» /
@@ -73,8 +78,9 @@ Tauri static-format. Пример:
 - Окно обновления: release notes, «Скачать и установить» / «Позже»,
   прогресс, ошибка, «Перезапустить и установить», ручная ссылка и SHA-256.
 - «Позже» — 24 часа для той же версии.
-- При ошибке сети/UAC/подписи остаётся ручная установка MSI с GitHub Release
-  и SHA-256.
+- При ошибке сети/подписи в окне остаётся повтор и ручная установка MSI с
+  GitHub Release и SHA-256. При отмене UAC приложение уже закрыто: остаётся
+  текущая версия, её нужно запустить вручную.
 
 ## 5. Ключи и секреты (владелец)
 

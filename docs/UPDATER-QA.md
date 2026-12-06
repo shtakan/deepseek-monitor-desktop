@@ -2,6 +2,7 @@
 
 Дата: 2026-12-04. Пилот: shell Tauri 2.12.7, тестовый minisign-ключ,
 локальный HTTP endpoint (QA-only), QA MSI 1.3.6, приложение 1.3.5.
+Production-проверка опубликованной 1.3.6 — 2026-12-06 (см. ниже).
 
 | # | Сценарий | Как проверено | Результат |
 |---|---|---|---|
@@ -31,21 +32,55 @@
 | 24 | Windows 11 x64 | текущая машина | PASS |
 | 25 | Windows 10 x64 | нет машины | TODO |
 | 26 | AV / SmartScreen | Known limitation | MANUAL / documented |
+| 27 | Published MSI properties (1.3.6) | `WindowsInstaller.Installer` query по GitHub-ассету | PASS: `ProductName=DeepSeek-Monitor`, `ProductVersion=1.3.6`, `UpgradeCode={BE916D6F-…}`, `ALLUSERS=1`, publisher `deepseek` |
+| 28 | Published MSI integrity | download + SHA-256 + `SHA256SUMS.txt` | PASS: 2 830 336 B, `54d6689b…22e71`, строка sums совпала |
+| 29 | Published minisign signature | production pubkey из `tauri.conf.json` | PASS: key id `346ae2c8…`, signed `version:1.3.6`, file + trusted comment OK |
+| 30 | `latest.json` chain | `releases/latest/download/latest.json` vs assets | PASS: 1.3.6, stable, rollout 5; `signature` = `.sig`, `sha256`/`size` совпали |
+| 31 | Owner install 1.3.6 | поверх Pake 1.3.5 | PASS: вход/история/настройки, бейдж 8.1 %, `Ctrl+Alt+U` → «последняя версия» |
+
+## Production release verification (2026-12-06)
+
+- Published: `v1.3.6`; assets MSI + `.sig` + `latest.json` + `SHA256SUMS.txt`;
+  `releases/latest/download/latest.json` отдаёт 1.3.6.
+- MSI SHA-256 `54d6689be26ff4447b4e52e82f94fbc36544928a16961c7cec5fd8bf20922e71`
+  (2 830 336 B); minisign проверен production-ключом из `tauri.conf.json`
+  (`ED`, BLAKE2b-512; trusted comment `version:1.3.6`); MSI properties:
+  `ProductVersion=1.3.6`, `UpgradeCode={BE916D6F-…}`, `ALLUSERS=1`.
+- На машине владельца установлена 1.3.6; `%APPDATA%\DeepSeek-Monitor\updater`
+  содержит только `updater.log` — `install-id` ещё не создан, потому что
+  обновление ни разу не было доступно. Первая проверка после выхода 1.3.7
+  создаст install-id и вычислит cohort; при rollout 5 вероятность попадания
+  в когорту — 5 %, для гарантированного теста нужен rollout 100.
+- UAC при ручной установке 1.3.6 на машине владельца не появился (вероятно,
+  elevated shell или политика UAC). Это не доказывает отсутствие UAC у
+  пользователей; UAC-cancel остаётся ручной проверкой.
+- UAC-cancel: updater на Windows запускает `msiexec` и завершает процесс до
+  появления UAC (prompt принадлежит msiexec). Если UAC отменён, остаётся
+  1.3.6, автозапуск не происходит — приложение нужно открыть вручную.
+  Это и есть ожидаемое поведение для пункта 14.
+
+## Следующий шаг (production E2E)
+
+1. Выпустить 1.3.7 через release-flow; для гарантированного теста — rollout 100.
+2. На 1.3.6: `Ctrl+Alt+U` → «Доступно обновление 1.3.7» → «Скачать и установить»
+   → «Перезапустить и установить» → UAC → passive MSI → приложение 1.3.7.
+3. Проверить вход/историю/настройки/бейдж; затем вернуть rollout 5.
+4. Закрыть ручную матрицу: UAC-cancel на non-elevated машине, Windows 10 x64,
+   диск полон, обрыв загрузки, AV/SmartScreen.
 
 ## Evidence
 
 - Локальный лог updater: `%APPDATA%\DeepSeek-Monitor\updater\updater.log`
   (QA: `C:\Temp\opencode\ai-cm-profile-qa\updater\updater.log`).
 - QA MSI SHA-256: `5933cffce50b08a6df122a31cb11049d1dd5125f496d8c59184a09369be20c43`.
-- Production MSI properties: см. `PROJECT_HANDOFF.md` §5.
+- Production MSI properties и minisign: см. §Production release verification.
 - Remote ACL: CDP вывод `Command updater_state not allowed by ACL`.
 - Полный лог сессии: `acceptance/04.12.26/desktop-updater/REPORT.md`
   в `ai-context-monitor-clean`.
 
-## Что осталось до production
+## Статус
 
-1. Владелец создаёт production minisign key, pubkey в `tauri.conf.json`,
-   secrets `TAURI_SIGNING_PRIVATE_KEY` / `..._PASSWORD`.
-2. `npm run check:updater:release` должен пройти.
-3. Прогнать пункты 12–14, 25 на Windows 10/11 с реальным UAC.
-4. Выпустить 1.3.6 (или следующий patch) через release-flow; canary 5 %.
+Production keys, secrets и обе публикации 1.3.6 / 1.2.6 выполнены.
+Осталось: production E2E 1.3.6 → 1.3.7, canary 5 % → 25 → 100 и ручная
+матрица (UAC-cancel, Windows 10 x64, диск полон, обрыв загрузки,
+AV/SmartScreen).
