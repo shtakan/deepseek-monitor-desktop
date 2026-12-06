@@ -29,8 +29,8 @@ Production-проверка опубликованной 1.3.6 — 2026-12-06 (�
 | 21 | Popups / opener | `window.open` example.com | PASS: отдельное окно, `window.opener=true`, расширение не инжектится |
 | 22 | WebView2 profile | `%APPDATA%\DeepSeek-Monitor` (код), QA override | PASS по коду; QA не трогал боевой профиль |
 | 23 | Settings persistence | профиль Pake + `localStorage` | PASS (существующий профиль, showWidget/hotkeys) |
-| 24 | Windows 11 x64 | текущая машина | PASS |
-| 25 | Windows 10 x64 | нет машины | TODO |
+| 24 | Windows 10 x64 | текущая машина (Windows 10 Pro 19045) | PASS: 1.3.6 → 1.3.7 → 1.3.8 |
+| 25 | Windows 11 x64 | нет машины | TODO |
 | 26 | AV / SmartScreen | Known limitation | MANUAL / documented |
 | 27 | Published MSI properties (1.3.6) | `WindowsInstaller.Installer` query по GitHub-ассету | PASS: `ProductName=DeepSeek-Monitor`, `ProductVersion=1.3.6`, `UpgradeCode={BE916D6F-…}`, `ALLUSERS=1`, publisher `deepseek` |
 | 28 | Published MSI integrity | download + SHA-256 + `SHA256SUMS.txt` | PASS: 2 830 336 B, `54d6689b…22e71`, строка sums совпала |
@@ -60,15 +60,17 @@ Production-проверка опубликованной 1.3.6 — 2026-12-06 (�
   настройки и бейдж сохранились.
 - Zombie-фикс проверен: закрытие главного окна завершает процесс,
   повторный запуск открывает окно. DeepSeek PASS.
-- UAC на машине владельца не появился (вероятно, elevated shell или
-  политика UAC); UAC-cancel остаётся ручной проверкой.
+- UAC на машине владельца не появился (Windows 10 Pro 19045, non-elevated
+  shell; вероятно, политика UAC/auto-elevate). UAC-cancel остаётся ручной
+  проверкой на чистой VM/другом профиле.
 - После замены `latest.json` asset `releases/latest/download` отдавал
   старый манифест ~3 минуты (CDN); tag-specific URL обновлялся сразу.
 
 ## Следующий шаг
 
-1. Закрыть ручную матрицу: UAC-cancel на non-elevated машине, Windows 10 x64,
-   диск полон, обрыв загрузки, AV/SmartScreen.
+1. Закрыть ручную матрицу: UAC-cancel на чистой non-elevated VM, Windows 11
+   x64, диск полон, обрыв загрузки, AV/SmartScreen. Windows 10 x64 — PASS
+   на текущей машине.
 2. Следующий релиз: canary 5 % → 25 → 100 (переменная уже 5).
 
 ## Evidence
@@ -83,6 +85,6 @@ Production-проверка опубликованной 1.3.6 — 2026-12-06 (�
 
 ## Статус
 
-1.3.6 → 1.3.7 → 1.3.8 E2E PASS; zombie-фикс проверен. Осталось: ручная
-матрица (UAC-cancel, Windows 10 x64, диск полон, обрыв загрузки,
-AV/SmartScreen) и canary следующего релиза.
+1.3.6 → 1.3.7 → 1.3.8 E2E PASS; zombie-фикс проверен; Windows 10 x64 PASS.
+Осталось: ручная матрица (UAC-cancel на чистой VM, Windows 11 x64, диск
+полон, обрыв загрузки, AV/SmartScreen) и canary следующего релиза.
