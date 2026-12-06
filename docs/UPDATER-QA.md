@@ -41,6 +41,7 @@ Production-проверка опубликованной 1.3.6 — 2026-12-06 (�
 | 33 | Profile preservation after E2E | вход/история/настройки/бейдж | PASS: профиль `%APPDATA%\DeepSeek-Monitor` не пересоздавался |
 | 34 | Zombie main window | закрыть главное окно, затем запустить exe | FAIL в 1.3.7 (скрытое updater-окно держит процесс); PASS в 1.3.8: закрытие завершает процесс, повторный запуск открывает окно (коммит `7bdd03e`) |
 | 35 | Production E2E 1.3.7 → 1.3.8 | startup check, rollout 100 | PASS: `available` → `update downloaded and signature verified` → passive MSI → UAC → автозапуск 1.3.8 |
+| 36 | Release 1.3.9 + bundled 2.4.6 | `check:version`, MSI/minisign/SHA, canary | PASS: 1.3.9, extension 2.4.6, rollout 5 → 25 → 100; E2E не повторялся (только bundled extension) |
 
 ## Production release verification (2026-12-06)
 
@@ -51,6 +52,10 @@ Production-проверка опубликованной 1.3.6 — 2026-12-06 (�
   (2 830 336 B); minisign проверен production-ключом из `tauri.conf.json`
   (`ED`, BLAKE2b-512; trusted comment `version:1.3.8`); MSI properties:
   `ProductVersion=1.3.8`, `UpgradeCode={BE916D6F-…}`, `ALLUSERS=1`.
+- 1.3.9: MSI SHA-256
+  `67549b8cb3ce67d8c0242dbd304a071cac78af00bddbef9622854950b53887df`
+  (2 830 336 B); bundled extension 2.4.6; minisign `version:1.3.9`;
+  rollout 5 → 25 → 100; E2E не повторялся.
 - Canary 1.3.8: 5 % → 25 % → 100 %. `install-id` cohort 51: на 5 % и 25 %
   обновление было `paused`, на 100 % установилось. Repository variable
   `UPDATER_ROLLOUT` остаётся 5 для следующего релиза.
@@ -72,6 +77,7 @@ Production-проверка опубликованной 1.3.6 — 2026-12-06 (�
    x64, диск полон, обрыв загрузки, AV/SmartScreen. Windows 10 x64 — PASS
    на текущей машине.
 2. Следующий релиз: canary 5 % → 25 → 100 (переменная уже 5).
+3. AMO/Chrome Web Store 2.4.6 — отправить; desktop 1.3.9 уже везёт 2.4.6.
 
 ## Evidence
 
@@ -85,6 +91,6 @@ Production-проверка опубликованной 1.3.6 — 2026-12-06 (�
 
 ## Статус
 
-1.3.6 → 1.3.7 → 1.3.8 E2E PASS; zombie-фикс проверен; Windows 10 x64 PASS.
+1.3.6 → 1.3.7 → 1.3.8 E2E PASS; 1.3.9 с bundled 2.4.6 выпущен, canary 100.
 Осталось: ручная матрица (UAC-cancel на чистой VM, Windows 11 x64, диск
-полон, обрыв загрузки, AV/SmartScreen) и canary следующего релиза.
+полон, обрыв загрузки, AV/SmartScreen) и отправка 2.4.6 в AMO/CWS.
