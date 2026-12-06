@@ -11,8 +11,8 @@ icon in Chrome.
 - **Extension repository:** [shtakan/ai-context-monitor](https://github.com/shtakan/ai-context-monitor)
 - **Stack:** Tauri 2.12.7 custom shell (Rust + WebView2); Pake 3.x was the previous shell and remains the behavior reference. Node.js builds the injected bundle and the updater UI.
 - **Platform:** Windows (MSI installer, WebView2 Runtime)
-- **Current version:** 1.3.8 - see [CHANGELOG.md](CHANGELOG.md)
-- **Bundled extension:** 2.4.5 - AI Context Monitor, see [manifest.json](ai-context-monitor/manifest.json)
+- **Current version:** 1.3.9 - see [CHANGELOG.md](CHANGELOG.md)
+- **Bundled extension:** 2.4.6 - AI Context Monitor, see [manifest.json](ai-context-monitor/manifest.json)
 
 ## Installation
 
