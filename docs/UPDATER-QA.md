@@ -39,38 +39,37 @@ Production-проверка опубликованной 1.3.6 — 2026-12-06 (�
 | 31 | Owner install 1.3.6 | поверх Pake 1.3.5 | PASS: вход/история/настройки, бейдж 8.1 %, `Ctrl+Alt+U` → «последняя версия» |
 | 32 | Production E2E 1.3.6 → 1.3.7 | startup check / `Ctrl+Alt+U`, rollout 100 | PASS: `available` → `update downloaded and signature verified` → passive MSI → UAC → автозапуск 1.3.7 |
 | 33 | Profile preservation after E2E | вход/история/настройки/бейдж | PASS: профиль `%APPDATA%\DeepSeek-Monitor` не пересоздавался |
-| 34 | Zombie main window | закрыть главное окно, затем запустить exe | FAIL в 1.3.7: скрытое updater-окно держит процесс, single-instance не находит `pake`; фикс `5bda6bb` на main, ждёт 1.3.8 |
+| 34 | Zombie main window | закрыть главное окно, затем запустить exe | FAIL в 1.3.7 (скрытое updater-окно держит процесс); PASS в 1.3.8: закрытие завершает процесс, повторный запуск открывает окно (коммит `7bdd03e`) |
+| 35 | Production E2E 1.3.7 → 1.3.8 | startup check, rollout 100 | PASS: `available` → `update downloaded and signature verified` → passive MSI → UAC → автозапуск 1.3.8 |
 
 ## Production release verification (2026-12-06)
 
-- Published: `v1.3.6` и `v1.3.7`; assets MSI + `.sig` + `latest.json` +
-  `SHA256SUMS.txt`.
-- 1.3.7: MSI SHA-256
-  `89e78accb2644bfb12a7e553a9314ca8eb1a78656a84dd58207704f82660690a`
+- Published: `v1.3.6`, `v1.3.7`, `v1.3.8`; assets MSI + `.sig` +
+  `latest.json` + `SHA256SUMS.txt`.
+- 1.3.8: MSI SHA-256
+  `5be4baa616a809dee66ed7c31c5cf5d3871ea786cf24f287307805651cb6a7e2`
   (2 830 336 B); minisign проверен production-ключом из `tauri.conf.json`
-  (`ED`, BLAKE2b-512; trusted comment `version:1.3.7`); MSI properties:
-  `ProductVersion=1.3.7`, `UpgradeCode={BE916D6F-…}`, `ALLUSERS=1`.
-- `latest.json` 1.3.7, stable, rollout 100 (на время E2E; repository
-  variable `UPDATER_ROLLOUT` остаётся 5).
-- E2E: стартовая проверка → «Доступно обновление» → download
+  (`ED`, BLAKE2b-512; trusted comment `version:1.3.8`); MSI properties:
+  `ProductVersion=1.3.8`, `UpgradeCode={BE916D6F-…}`, `ALLUSERS=1`.
+- Canary 1.3.8: 5 % → 25 % → 100 %. `install-id` cohort 51: на 5 % и 25 %
+  обновление было `paused`, на 100 % установилось. Repository variable
+  `UPDATER_ROLLOUT` остаётся 5 для следующего релиза.
+- E2E 1.3.7 → 1.3.8: стартовая проверка → «Доступно обновление» → download
   (`update downloaded and signature verified`) → «Перезапустить и
-  установить» → passive MSI → UAC → автозапуск 1.3.7. Вход, история,
-  настройки и бейдж сохранились. `install-id` cohort 51: при rollout 5
-  обновление было бы paused.
+  установить» → passive MSI → UAC → автозапуск 1.3.8. Вход, история,
+  настройки и бейдж сохранились.
+- Zombie-фикс проверен: закрытие главного окна завершает процесс,
+  повторный запуск открывает окно. DeepSeek PASS.
 - UAC на машине владельца не появился (вероятно, elevated shell или
   политика UAC); UAC-cancel остаётся ручной проверкой.
-- Zombie-баг: закрытие главного окна оставляет скрытое updater-окно,
-  процесс жив, single-instance не находит `pake`. Восстановление —
-  kill + запуск. Фикс: `CloseRequested` → `app.exit(0)`, `focus_main`
-  пересоздаёт окно; коммит `5bda6bb` на main, в 1.3.7 не входит.
+- После замены `latest.json` asset `releases/latest/download` отдавал
+  старый манифест ~3 минуты (CDN); tag-specific URL обновлялся сразу.
 
-## Следующий шаг (1.3.8)
+## Следующий шаг
 
-1. Выпустить 1.3.8 с zombie-фиксом и исправленным release workflow;
-   E2E 1.3.7 → 1.3.8.
-2. Canary 1.3.8: 5 % → 25 → 100.
-3. Закрыть ручную матрицу: UAC-cancel на non-elevated машине, Windows 10 x64,
+1. Закрыть ручную матрицу: UAC-cancel на non-elevated машине, Windows 10 x64,
    диск полон, обрыв загрузки, AV/SmartScreen.
+2. Следующий релиз: canary 5 % → 25 → 100 (переменная уже 5).
 
 ## Evidence
 
@@ -84,6 +83,6 @@ Production-проверка опубликованной 1.3.6 — 2026-12-06 (�
 
 ## Статус
 
-1.3.6 → 1.3.7 E2E PASS; 1.3.8 с zombie-фиксом ждёт разрешения владельца.
-Осталось: canary 5 % → 25 → 100 и ручная матрица (UAC-cancel, Windows 10 x64,
-диск полон, обрыв загрузки, AV/SmartScreen).
+1.3.6 → 1.3.7 → 1.3.8 E2E PASS; zombie-фикс проверен. Осталось: ручная
+матрица (UAC-cancel, Windows 10 x64, диск полон, обрыв загрузки,
+AV/SmartScreen) и canary следующего релиза.
