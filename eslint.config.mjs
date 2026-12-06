@@ -7,6 +7,8 @@ export default [
       'ai-context-monitor/pdf.worker.js',
       'ai-context-monitor/lib/**',
       'ai-context-monitor/pake-bundle.deepseek.js',
+      'src-tauri/target/**',
+      'src-tauri/gen/**',
     ],
   },
   {
