@@ -28,6 +28,7 @@ const outFile = outArg !== -1 && args[outArg + 1]
 // Точный порядок из background.js (js[] одного registration).
 const MAIN_WORLD_FILES = [
   'utils/debug.js',
+  'core/pdf-bytes.js',
   'core/deepseek/deepseek-diag.js',
   'core/deepseek/deepseek-netsync.js',
   'core/deepseek/deepseek-refetch.js',
@@ -403,6 +404,7 @@ for (const name of ['Conv', 'Diag', 'Emit', 'Ingest', 'Net', 'Netsync', 'Parse',
   positions[name] = bundle.indexOf('window.AiCmDeepseek' + name + ' = Fn');
 }
 positions.Intercept = bundle.indexOf('window.__aiCmDeepseekInterceptInstalled = true');
+positions.Pdf = bundle.indexOf('window.AiCmPdf =');
 positions.Ui = bundle.indexOf('/* ===== UI bootstrap');
 positions.UpdaterRoute = bundle.indexOf('updates.ai-context-monitor.invalid/open');
 
@@ -413,6 +415,7 @@ for (const name of required) {
   else if (positions[name] > positions.Intercept) errors.push(name + ' объявлен ПОСЛЕ intercept');
 }
 if (positions.Intercept === -1) errors.push('intercept не установлен');
+if (positions.Pdf === -1) errors.push('не найден PDF-хелпер (window.AiCmPdf)');
 if (positions.Ui === -1 || positions.Ui < positions.Intercept) errors.push('UI должен идти после intercept');
 if (positions.UpdaterRoute === -1) errors.push('не найдена кнопка/маршрут обновлений приложения');
 
