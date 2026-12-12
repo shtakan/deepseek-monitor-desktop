@@ -7,7 +7,7 @@
 //   node build-pake-bundle.js
 //   node build-pake-bundle.js --out pake-bundle.deepseek.js
 //
-// Почему это важно: core/deepseek-intercept.js в конце своего IIFE связывает
+// Почему это важно: core/deepseek/deepseek-intercept.js в конце своего IIFE связывает
 // зависимости через window.AiCmDeepseek*. Если модуль ещё не загружен, ядро
 // навсегда запоминает null и forwarder падает на первом же сетевом ответе.
 // Алфавитный порядок Get-ChildItem ставил intercept РАНЬШЕ netsync/parse/sse/refetch/net,
@@ -28,25 +28,25 @@ const outFile = outArg !== -1 && args[outArg + 1]
 // Точный порядок из background.js (js[] одного registration).
 const MAIN_WORLD_FILES = [
   'utils/debug.js',
-  'core/deepseek-diag.js',
-  'core/deepseek-netsync.js',
-  'core/deepseek-refetch.js',
-  'core/deepseek-parse.js',
-  'core/deepseek-conv.js',
-  'core/deepseek-emit.js',
-  'core/deepseek-net.js',
-  'core/deepseek-ingest.js',
-  'core/deepseek-files.js',
-  'core/deepseek-sse.js',
-  'core/deepseek-intercept.js',
+  'core/deepseek/deepseek-diag.js',
+  'core/deepseek/deepseek-netsync.js',
+  'core/deepseek/deepseek-refetch.js',
+  'core/deepseek/deepseek-parse.js',
+  'core/deepseek/deepseek-conv.js',
+  'core/deepseek/deepseek-emit.js',
+  'core/deepseek/deepseek-net.js',
+  'core/deepseek/deepseek-ingest.js',
+  'core/deepseek/deepseek-files.js',
+  'core/deepseek/deepseek-sse.js',
+  'core/deepseek/deepseek-intercept.js',
 ];
 
 // Страховка от регрессии: если в расширении появился новый core/deepseek-*.js, но его
 // забыли добавить в MAIN_WORLD_FILES, модуль молча выпадет из бандла. Именно так однажды
 // пропал core/deepseek-files.js — и экспорт потерял тексты вложений.
-const missingMainWorld = fs.readdirSync(path.join(extDir, 'core'))
+const missingMainWorld = fs.readdirSync(path.join(extDir, 'core', 'deepseek'))
   .filter((name) => /^deepseek-.*\.js$/.test(name))
-  .filter((name) => !MAIN_WORLD_FILES.includes('core/' + name));
+  .filter((name) => !MAIN_WORLD_FILES.includes('core/deepseek/' + name));
 if (missingMainWorld.length) {
   throw new Error(
     'В MAIN_WORLD_FILES не включены модули: ' + missingMainWorld.join(', ') +
@@ -425,4 +425,4 @@ if (errors.length) {
   console.error('ОШИБКА ПОРЯДКА:\n - ' + errors.join('\n - '));
   process.exit(1);
 }
-console.log('OK: все зависимости DeepSeek объявлены до core/deepseek-intercept.js');
+console.log('OK: все зависимости DeepSeek объявлены до core/deepseek/deepseek-intercept.js');
