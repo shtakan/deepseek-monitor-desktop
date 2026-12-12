@@ -5,7 +5,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test tools/tests/update-manifest.test.mjs",
+    "test": "node --test tools/tests/update-manifest.test.mjs tools/tests/promote-rollout.test.mjs",
     "lint": "eslint . --ext .js",
     "build:bundle": "node build-pake-bundle.js",
     "check:bundle": "node --check ai-context-monitor/pake-bundle.deepseek.js",
