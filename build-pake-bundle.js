@@ -1,7 +1,8 @@
 // build-pake-bundle.js
 // Собирает DeepSeek-only бандл для Pake/Electron-инъекции в правильном порядке.
-// Порядок взят 1:1 из ai-context-monitor/background.js (chrome.scripting.registerContentScripts,
-// id "ai-cm-deepseek-intercept-v11", runAt document_start, world MAIN).
+// Порядок приходит из ai-context-monitor/pake-main-world.json — его генерирует
+// tools/sync-desktop-apps.mjs из core/platforms/registry.json (тот же порядок,
+// что у chrome.scripting.registerContentScripts, runAt document_start, world MAIN).
 //
 // Использование:
 //   node build-pake-bundle.js
@@ -25,34 +26,37 @@ const outFile = outArg !== -1 && args[outArg + 1]
   ? path.resolve(args[outArg + 1])
   : path.join(extDir, 'pake-bundle.deepseek.js');
 
-// Точный порядок из background.js (js[] одного registration).
-const MAIN_WORLD_FILES = [
-  'utils/debug.js',
-  'core/pdf-bytes.js',
-  'core/deepseek/deepseek-diag.js',
-  'core/deepseek/deepseek-netsync.js',
-  'core/deepseek/deepseek-refetch.js',
-  'core/deepseek/deepseek-parse.js',
-  'core/deepseek/deepseek-conv.js',
-  'core/deepseek/deepseek-emit.js',
-  'core/deepseek/deepseek-net.js',
-  'core/deepseek/deepseek-ingest.js',
-  'core/deepseek/deepseek-files.js',
-  'core/deepseek/deepseek-sse.js',
-  'core/deepseek/deepseek-intercept.js',
-];
-
-// Страховка от регрессии: если в расширении появился новый core/deepseek-*.js, но его
-// забыли добавить в MAIN_WORLD_FILES, модуль молча выпадет из бандла. Именно так однажды
-// пропал core/deepseek-files.js — и экспорт потерял тексты вложений.
-const missingMainWorld = fs.readdirSync(path.join(extDir, 'core', 'deepseek'))
-  .filter((name) => /^deepseek-.*\.js$/.test(name))
-  .filter((name) => !MAIN_WORLD_FILES.includes('core/deepseek/' + name));
-if (missingMainWorld.length) {
+// Порядок MAIN-world файлов генерируется из core/platforms/registry.json
+// (tools/sync-desktop-apps.mjs) и лежит рядом с бандлом. Ручной список больше
+// не нужен: именно так однажды молча пропал core/pdf-bytes.js.
+const MAIN_WORLD_MANIFEST = path.join(extDir, 'pake-main-world.json');
+if (!fs.existsSync(MAIN_WORLD_MANIFEST)) {
   throw new Error(
-    'В MAIN_WORLD_FILES не включены модули: ' + missingMainWorld.join(', ') +
-    '. Добавьте их в правильном порядке (до core/deepseek-intercept.js).'
+    'Не найден ai-context-monitor/pake-main-world.json. Запустите ' +
+    '`node tools/sync-desktop-apps.mjs` в репозитории ai-context-monitor и ' +
+    'закоммитьте сгенерированный файл.'
   );
+}
+let mainWorld;
+try {
+  mainWorld = JSON.parse(fs.readFileSync(MAIN_WORLD_MANIFEST, 'utf8'));
+} catch (e) {
+  throw new Error('Не удалось прочитать ai-context-monitor/pake-main-world.json: ' + e.message);
+}
+if (!mainWorld || mainWorld.platform !== 'deepseek') {
+  throw new Error('pake-main-world.json: ожидается platform "deepseek", получено "' +
+    (mainWorld && mainWorld.platform) + '"');
+}
+if (!Array.isArray(mainWorld.scripts) || mainWorld.scripts.length === 0) {
+  throw new Error('pake-main-world.json: scripts[] пуст');
+}
+const MAIN_WORLD_FILES = mainWorld.scripts;
+
+// Guard: каждый файл из сгенерированного списка обязан существовать — иначе
+// registry и поставка разъехались, и модуль молча выпадет из бандла.
+const missingFiles = MAIN_WORLD_FILES.filter((rel) => !fs.existsSync(path.join(extDir, rel)));
+if (missingFiles.length) {
+  throw new Error('В pake-main-world.json указаны отсутствующие файлы: ' + missingFiles.join(', '));
 }
 
 const UI_FILES = ['content.js'];
